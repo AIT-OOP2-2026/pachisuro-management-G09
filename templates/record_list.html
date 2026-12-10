@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>収支記録一覧</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='base-style.css') }}">
+</head>
+<body>
+    <h1>{{ title }}</h1>
+    <ul class="breadcrumb">
+        <li><a href="{{ url_for('index') }}">HOME</a></li>
+        <li><a href="{{ url_for('record.list') }}">収支記録一覧</a></li>
+    </ul>
+
+    <a href="{{ url_for('record.add') }}">新規記録追加</a>
+    <table>
+        <thead>
+            <tr>
+                <th>&nbsp;</th>
+                <th>日付</th>
+                <th>ユーザー</th>
+                <th>機種</th>
+                <th>種別</th>
+                <th class="num">投資額</th>
+                <th class="num">回収額</th>
+                <th class="num">収支</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for record in items %}
+            <tr>
+                <td><a href="{{ url_for('record.edit', record_id=record.id) }}">編集</a></td>
+                <td>{{ record.date }}</td>
+                <td>{{ record.user.name }}</td>
+                <td>{{ record.machine.name }}</td>
+                <td>{{ record.machine.kind }}</td>
+                <td class="num">{{ "{:,}".format(record.investment) }}円</td>
+                <td class="num">{{ "{:,}".format(record.payout) }}円</td>
+                <td class="num {{ 'plus' if record.balance >= 0 else 'minus' }}">
+                    {{ "{:+,}".format(record.balance) }}円
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8">まだ記録がありません。</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <p>合計収支：
+        <span class="{{ 'plus' if total >= 0 else 'minus' }}">{{ "{:+,}".format(total) }}円</span>
+    </p>
+</body>
+</html>
