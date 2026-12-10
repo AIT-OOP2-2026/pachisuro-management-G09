@@ -1,0 +1,35 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='base-style.css') }}">
+</head>
+<body>
+    <h1>{{ title }}</h1>
+
+    <a href="{{ url_for('machine.add') }}">機種を登録</a>
+    <a href="{{ url_for('index') }}">トップページへ戻る</a>
+
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>機種名</th>
+            <th>種別</th>
+            <th>編集</th>
+        </tr>
+
+        {% for machine in items %}
+        <tr>
+            <td>{{ machine.id }}</td>
+            <td>{{ machine.name }}</td>
+            <td>{{ machine.kind }}</td>
+            <td>
+                <a href="{{ url_for('machine.edit', machine_id=machine.id) }}">編集</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</body>
+</html>
