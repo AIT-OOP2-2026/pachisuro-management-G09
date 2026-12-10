@@ -1,14 +1,11 @@
-from peewee import SqliteDatabase
 from .db import db
 from .user import User
-from .product import Product
-from .order import Order
+from .machine import Machine
 from .record import Record
 
 MODELS = [
     User,
-    Product,
-    Order,
+    Machine,
     Record,
 ]
 
