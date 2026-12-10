@@ -1,0 +1,38 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>機種編集</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='base-style.css') }}">
+</head>
+<body>
+    <h1>機種編集</h1>
+
+    <form method="POST">
+        <div>
+            <label for="name">機種名：</label>
+            <input type="text" id="name" name="name"
+                   value="{{ machine.name }}" required>
+        </div>
+
+        <div>
+            <label for="kind">種別：</label>
+            <select id="kind" name="kind" required>
+                <option value="パチンコ"
+                    {% if machine.kind == 'パチンコ' %}selected{% endif %}>
+                    パチンコ
+                </option>
+                <option value="スロット"
+                    {% if machine.kind == 'スロット' %}selected{% endif %}>
+                    スロット
+                </option>
+            </select>
+        </div>
+
+        <button type="submit">更新</button>
+    </form>
+
+    <a href="{{ url_for('machine.list') }}">機種一覧へ戻る</a>
+</body>
+</html>
