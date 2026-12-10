@@ -1,8 +1,4 @@
-# アプリ名: パチスロ収支管理アプリ
-
-> アプリ名は、プロジェクトの顔でもあるので、適切な命名を行ってください。
-
----
+# パチンコ収支管理アプリ
 
 ## 1. アプリの概要
 
@@ -10,7 +6,46 @@
 サンプルアプリ（注文管理システム）の「ユーザー・製品・注文」の構成をもとに、
 「ユーザー・機種・収支記録」の3つのデータを登録・一覧表示・編集できるようにする。
 
+第11回では、登録した収支データをもとにグラフや統計を表示するダッシュボードを追加する。
+
 ## 2. データ設計
+
+### 2.1 ユーザー（User）
+| 項目 | フィールド名 | 型 | 必須 | 備考 |
+|---|---|---|---|---|
+| ID | id | AutoField | ○ | 自動採番 |
+| 名前 | name | CharField | ○ | |
+
+### 2.2 機種（Machine）
+| 項目 | フィールド名 | 型 | 必須 | 備考 |
+|---|---|---|---|---|
+| ID | id | AutoField | ○ | 自動採番 |
+| 機種名 | name | CharField | ○ | |
+| 種別 | kind | CharField（choices） | ○ | 「パチンコ」または「スロット」 |
+
+### 2.3 収支記録（Record）
+
+| 項目 | フィールド名 | 型 | 必須 | 備考 |
+|---|---|---|---|---|
+| ID | id | AutoField | ○ | 自動採番 |
+| ユーザー | user | ForeignKeyField(User) | ○ | ユーザーIDを保持 |
+| 機種 | machine | ForeignKeyField(Machine) | ○ | 機種IDを保持 |
+| 日付 | date | DateField | ○ | |
+| 投資額 | investment | IntegerField | ○ | 0以上の整数（円） |
+| 回収額 | payout | IntegerField | ○ | 0以上の整数（円） |
+
+- **収支（回収額 − 投資額）はデータベースに保存せず、表示するときに計算する。**
+  保存すると、投資額や回収額を編集したときに値がずれる原因になるため。
+  
+### 2.4 データの関係
+
+```
+User (1) ────< (多) Record (多) >──── (1) Machine
+```
+
+- 1人のユーザーは複数の収支記録を持つ。
+- 1つの機種は複数の収支記録に使われる。
+- 収支記録は、ユーザーと機種のIDだけを持つ。
 
 ### 2.5 モデル定義（案）
 
@@ -38,24 +73,67 @@ class Record(BaseModel):
         return self.payout - self.investment
 ```
 
-※ `BaseModel` やデータベースの設定は、サンプルのコードに合わせる。
-
 ## 3. 画面設計
 
 | 画面 | 内容 |
 |---|---|
 | トップページ | 各データの画面へのリンク（第11回でダッシュボード化） |
+| ユーザー一覧 / 登録 / 編集 | 名前の表示・入力 |
+| 機種一覧 / 登録 / 編集 | 機種名と種別の表示・入力（種別はセレクトボックス） |
+| 収支記録一覧 / 登録 / 編集 | ユーザー・機種をセレクトボックスで選択、日付・投資額・回収額を入力。一覧では収支も表示 |
 
-## 4. 役割分担
+### 入力チェック
+- ユーザー・機種が選ばれているか
+- 日付が正しい形式で入力されているか（必須）
+- 投資額・回収額が0以上の整数か
 
-コードは3人で分担し、リーダーは管理とサポートを担当する。
+エラーがある場合は登録せず、画面上部にエラーメッセージを表示する。
 
-| 担当 | 内容 | 参考にするサンプル |
-|---|---|---|
-| 担当A | ユーザー（User）の登録・一覧・編集 | User |
-| 担当B | 機種（Machine）の登録・一覧・編集、初期データ `seed.py` | Product |
-| 担当C | 収支記録（Record）の登録・一覧・編集 | Order |
-| リーダー | PRのレビューとマージ、トップページ、リポジトリ管理、進捗確認 | ― |
+## 4. ディレクトリ構造（第10回時点）
+
+```text
+pachinko-balance/
+├── app.py                  # Flaskアプリ起動・DB初期化・Blueprint登録
+├── seed.py                 # 機種初期データの一括登録スクリプト
+├── README.md               # 設計計画・役割分担・ディレクトリ構成
+├── models/                 # Peeweeモデル定義
+│   ├── __init__.py         # MODELS定義・initialize_database()
+│   ├── db.py               # SqliteDatabase接続定義
+│   ├── user.py             # Userモデル（name）
+│   ├── machine.py          # Machineモデル（name, kind）
+│   └── record.py           # Recordモデル（user, machine, date, investment, payout, balance）
+├── routes/                 # Blueprintごとのルーティング
+│   ├── __init__.py         # blueprintsリスト集約
+│   ├── user.py             # /users（一覧・追加・編集）
+│   ├── machine.py          # /machines（一覧・追加・編集）
+│   └── record.py           # /records（一覧・追加・編集）
+├── templates/              # HTMLテンプレート
+│   ├── index.html          # トップページ（各一覧画面へのリンク）
+│   ├── user_list.html      # ユーザー一覧
+│   ├── user_add.html       # ユーザー登録
+│   ├── user_edit.html      # ユーザー編集
+│   ├── machine_list.html   # 機種一覧
+│   ├── machine_add.html    # 機種登録
+│   ├── machine_edit.html   # 機種編集
+│   ├── record_list.html    # 収支記録一覧
+│   ├── record_add.html     # 収支記録登録
+│   └── record_edit.html    # 収支記録編集
+└── static/
+    └── base-style.css      # 共通スタイルシート（収支の色分け等を追加）
+```
+
+## 5. 役割分担と編集予定ファイル（第10回）
+
+コードは3人で分担し、リーダーはリポジトリ管理・レビュー・進捗サポートに専念する。
+
+| 担当 | 内容 | 参考サンプル | 編集・追加予定ファイル |
+|---|---|---|---|
+| 担当A | ユーザー（User）の登録・一覧・編集 | User | `models/user.py`<br>`routes/user.py`<br>`templates/user_list.html`<br>`templates/user_add.html`<br>`templates/user_edit.html` |
+| 担当B | 機種（Machine）の登録・一覧・編集、初期データ `seed.py` | Product | `models/machine.py`<br>`routes/machine.py`<br>`templates/machine_list.html`<br>`templates/machine_add.html`<br>`templates/machine_edit.html`<br>`seed.py` |
+| 担当C | 収支記録（Record）の登録・一覧・編集 | Order | `models/record.py`<br>`routes/record.py`<br>`templates/record_list.html`<br>`templates/record_add.html`<br>`templates/record_edit.html` |
+| リーダー | PRレビューとマージ、リポジトリ管理、ドキュメント整備、進捗サポート | ― | `README.md`（リポジトリ設定・PR確認） |
+
+※ 共通ファイル（`app.py`、`models/__init__.py`、`models/db.py`、`routes/__init__.py`、`templates/index.html`、`static/base-style.css`）は、最初にモデル・DB設定を確定して `main` に揃えたあと、コンフリクトを避けるため調整しながら反映する。
 
 ### 担当A：ユーザー
 - 一覧画面：登録済みユーザーの名前を表で表示
@@ -79,8 +157,5 @@ class Record(BaseModel):
 
 ### リーダー
 - PullRequestのレビューとマージ（宛先がfork元になっていないか確認）
-- トップページから各画面へのリンク作成
-- リポジトリ名の変更
+- リポジトリ名の変更・管理
 - 進捗の確認と、遅れているメンバーのサポート
-
----
