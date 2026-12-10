@@ -1,15 +1,12 @@
-# 担当C：収支記録（Record）設計
+## 1. アプリの概要
 
-- 参考にしたサンプル：注文（Order）
+ユーザーごとに、パチンコ・スロットの収支（投資額・回収額）を記録・管理するアプリ。
+サンプルアプリ（注文管理システム）の「ユーザー・製品・注文」の構成をもとに、
+「ユーザー・機種・収支記録」の3つのデータを登録・一覧表示・編集できるようにする。
 
----
+## 2. データ設計
 
-## 1. 担当するデータ
-
-収支記録は「どのユーザーが、いつ、どの機種で、いくら使って、いくら回収したか」を記録するデータ。
-ユーザー（User）と機種（Machine）のデータに依存し、それぞれのIDだけを持つ。
-
-### 1.1 項目と型
+### 2.3 項目と型
 
 | 項目 | フィールド名 | 型 | 必須 | 備考 |
 |---|---|---|---|---|
@@ -22,26 +19,26 @@
 
 - **収支（回収額 − 投資額）はデータベースに保存せず、表示するときに計算する。**
   保存すると、投資額や回収額を編集したときに値がずれる原因になるため。
-
-
-### 1.2 モデル定義（models/record.py）
+  
+### 2.5 モデル定義（案）
 
 ```python
-from peewee import Model, ForeignKeyField, DateField, IntegerField
-from .db import db
-from .user import User
-from .machine import Machine
+from peewee import *
 
+class User(BaseModel):
+    name = CharField()
 
-class Record(Model):
-    user = ForeignKeyField(User, backref='records')
-    machine = ForeignKeyField(Machine, backref='records')
+class Machine(BaseModel):
+    KIND_CHOICES = [("パチンコ", "パチンコ"), ("スロット", "スロット")]
+    name = CharField()
+    kind = CharField(choices=KIND_CHOICES)
+
+class Record(BaseModel):
+    user = ForeignKeyField(User, backref="records")
+    machine = ForeignKeyField(Machine, backref="records")
     date = DateField()
-    investment = IntegerField()  # 投資額（円）
-    payout = IntegerField()      # 回収額（円）
-
-    class Meta:
-        database = db
+    investment = IntegerField()  # 投資額
+    payout = IntegerField()      # 回収額
 
     @property
     def balance(self):
@@ -49,15 +46,12 @@ class Record(Model):
         return self.payout - self.investment
 ```
 
----
+## 3. 画面設計
 
-## 2. 画面設計
-
-| 画面 | URL | 内容 |
-|---|---|---|
-| 一覧 | `/records/` | 日付・ユーザー名・機種名・種別・投資額・回収額・収支を表で表示。日付の新しい順。収支はプラスなら緑、マイナスなら赤。表の下に合計収支 |
-| 登録 | `/records/add` | 日付（初期値は今日）、ユーザー・機種はセレクトボックス、投資額・回収額は数値入力 |
-| 編集 | `/records/edit/<id>` | 登録済みの値が入った状態で、全項目を変更できる |
+| 画面 | 内容 |
+|---|---|
+| トップページ | 各データの画面へのリンク（第11回でダッシュボード化） |
+| 収支記録一覧 / 登録 / 編集 | ユーザー・機種をセレクトボックスで選択、日付・投資額・回収額を入力。一覧では収支も表示 |
 
 ### 入力チェック
 - ユーザー・機種が選ばれているか
@@ -66,24 +60,40 @@ class Record(Model):
 
 エラーがある場合は登録せず、画面上部にエラーメッセージを表示する。
 
----
+## 4. 役割分担
 
-## 3. 作成するファイル
+コードは3人で分担し、リーダーは管理とサポートを担当する。
 
-| ファイル | 内容 |
-|---|---|
-| `models/record.py` | Recordモデル |
-| `routes/record.py` | 一覧・登録・編集のルーティングと入力チェック |
-| `templates/record_list.html` | 一覧画面 |
-| `templates/record_add.html` | 登録画面 |
-| `templates/record_edit.html` | 編集画面 |
+| 担当 | 内容 | 参考にするサンプル |
+|---|---|---|
+| 担当A | ユーザー（User）の登録・一覧・編集 | User |
+| 担当B | 機種（Machine）の登録・一覧・編集、初期データ `seed.py` | Product |
+| 担当C | 収支記録（Record）の登録・一覧・編集 | Order |
+| リーダー | PRのレビューとマージ、トップページ、リポジトリ管理、進捗確認 | ― |
 
-共通ファイル（`models/__init__.py`、`routes/__init__.py`、`templates/index.html`）への追記はリーダーにまとめる。
+### 担当A：ユーザー
+- 一覧画面：登録済みユーザーの名前を表で表示
+- 登録画面：名前の入力フォーム（空欄は登録不可）
+- 編集画面：名前の変更
+- 余裕があれば：同名の重複登録の防止、ユーザーごとの記録件数の表示
 
----
+### 担当B：機種
+- 一覧画面：機種名と種別を表で表示
+- 登録画面：機種名の入力、種別のセレクトボックス
+- 編集画面：機種名・種別の変更
+- 初期データ：`seed.py` で決めた機種を一括登録（`get_or_create` で重複を防ぐ）
+- 余裕があれば：種別ごとの並び替え・絞り込み
 
-### 他の担当とそろえること
-- 機種モデルのフィールド名：`name`（機種名）、`kind`（種別）
-- ユーザーモデルのフィールド名：`name`（名前）
+### 担当C：収支記録
+- 一覧画面：日付・ユーザー名・機種名・投資額・回収額・収支を表示（プラス/マイナスで色分け）
+- 登録画面：ユーザー・機種はセレクトボックス、日付・投資額・回収額は入力欄
+- 編集画面：全項目の変更
+- 入力チェック：金額は0以上の整数、日付は必須
+- 余裕があれば：一覧の下に合計収支を表示
 
----
+### リーダー
+- PullRequestのレビューとマージ（宛先がfork元になっていないか確認）
+- トップページから各画面へのリンク作成
+- リポジトリ名の変更
+- 進捗の確認と、遅れているメンバーのサポート
+
