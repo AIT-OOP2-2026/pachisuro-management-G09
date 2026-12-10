@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>収支記録追加</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='base-style.css') }}">
+</head>
+<body>
+    <h1>新しい収支記録を追加</h1>
+    <ul class="breadcrumb">
+        <li><a href="{{ url_for('index') }}">HOME</a></li>
+        <li><a href="{{ url_for('record.list') }}">収支記録一覧</a></li>
+        <li>新規記録</li>
+    </ul>
+
+    {% if errors %}
+    <ul class="error">
+        {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+
+    <form action="{{ url_for('record.add') }}" method="post">
+        <label>日付:
+            <input type="date" name="date" value="{{ form.get('date', today) }}" required>
+        </label><br>
+        <label>ユーザー:
+            <select name="user_id" required>
+                {% for user in users %}
+                    <option value="{{ user.id }}" {% if form.get('user_id') == user.id|string %}selected{% endif %}>{{ user.name }}</option>
+                {% endfor %}
+            </select>
+        </label><br>
+        <label>機種:
+            <select name="machine_id" required>
+                {% for machine in machines %}
+                    <option value="{{ machine.id }}" {% if form.get('machine_id') == machine.id|string %}selected{% endif %}>{{ machine.name }}（{{ machine.kind }}）</option>
+                {% endfor %}
+            </select>
+        </label><br>
+        <label>投資額:
+            <input type="number" name="investment" min="0" step="1" value="{{ form.get('investment', '') }}" required> 円
+        </label><br>
+        <label>回収額:
+            <input type="number" name="payout" min="0" step="1" value="{{ form.get('payout', '') }}" required> 円
+        </label><br>
+        <button type="submit">追加</button>
+    </form>
+</body>
+</html>
