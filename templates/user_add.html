@@ -2,32 +2,24 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <title>{{ title | default('ユーザー一覧') }}</title>
+    <title>ユーザー追加</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='base-style.css') }}">
 </head>
 <body>
-    <h1>{{ title | default('ユーザー一覧') }}</h1>
+    <h1>新しいユーザーを追加</h1>
     <ul class="breadcrumb">
         <li><a href="{{ url_for('index') }}">HOME</a></li>
         <li><a href="{{ url_for('user.list') }}">ユーザー一覧</a></li>
+        <li>ユーザー登録</li>
     </ul>
 
-    <a href="{{ url_for('user.add') }}">新規ユーザー追加</a>
-    <table>
-        <thead>
-            <tr>
-                <th>&nbsp;</th>
-                <th>名前</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for user in items %}
-            <tr>
-                <td><a href="{{ url_for('user.edit', user_id=user.id) }}">編集</a></td>
-                <td>{{ user.name }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    {% if error %}
+    <p class="error">{{ error }}</p>
+    {% endif %}
+
+    <form action="{{ url_for('user.add') }}" method="post">
+        <label>名前: <input type="text" name="name" required></label><br>
+        <button type="submit">追加</button>
+    </form>
 </body>
 </html>
