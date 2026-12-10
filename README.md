@@ -1,42 +1,89 @@
-# アプリ名: パチスロ収支管理アプリ
+# 担当C：収支記録（Record）設計
 
-> アプリ名は、プロジェクトの顔でもあるので、適切な命名を行ってください。
+- 参考にしたサンプル：注文（Order）
 
 ---
 
-概要:
-> 概要には、このアプリで何ができるのかを簡潔に書きましょう。
+## 1. 担当するデータ
 
-講義内資料サンプルコード
+収支記録は「どのユーザーが、いつ、どの機種で、いくら使って、いくら回収したか」を記録するデータ。
+ユーザー（User）と機種（Machine）のデータに依存し、それぞれのIDだけを持つ。
 
-ユーザー、製品、注文のデータ登録を行う簡易アプリケーション
+### 1.1 項目と型
 
-データをデータベース(SQLite)に保管するためのサンプルコードを見せつつ外部ライブラリの使用方法について学ばせるためのサンプルです。
-グループワークの際に、このリポジトリを各グループのOrganizationにてforkしてもらい、開発を進めます。
+| 項目 | フィールド名 | 型 | 必須 | 備考 |
+|---|---|---|---|---|
+| ID | id | AutoField | ○ | 自動採番 |
+| ユーザー | user | ForeignKeyField(User) | ○ | ユーザーIDを保持 |
+| 機種 | machine | ForeignKeyField(Machine) | ○ | 機種IDを保持 |
+| 日付 | date | DateField | ○ | |
+| 投資額 | investment | IntegerField | ○ | 0以上の整数（円） |
+| 回収額 | payout | IntegerField | ○ | 0以上の整数（円） |
 
-## アピールポイント
+- **収支（回収額 − 投資額）はデータベースに保存せず、表示するときに計算する。**
+  保存すると、投資額や回収額を編集したときに値がずれる原因になるため。
 
-この部分に、発表に替わる内容を書きます。
-アプリケーション動作のサンプル動画などを貼り付けられると良いです。
-※動画の貼り付けは、GIFアニメーションなどでも可です。
 
-## 動作条件: require
+### 1.2 モデル定義（models/record.py）
 
-> 動作に必要な条件を書いてください。
+```python
+from peewee import Model, ForeignKeyField, DateField, IntegerField
+from .db import db
+from .user import User
+from .machine import Machine
 
-```bash
-python 3.14 or higher
 
-# python lib
-Flask==3.1.3
-peewee==4.5.3
+class Record(Model):
+    user = ForeignKeyField(User, backref='records')
+    machine = ForeignKeyField(Machine, backref='records')
+    date = DateField()
+    investment = IntegerField()  # 投資額（円）
+    payout = IntegerField()      # 回収額（円）
+
+    class Meta:
+        database = db
+
+    @property
+    def balance(self):
+        """収支（回収額 − 投資額）"""
+        return self.payout - self.investment
 ```
 
-## 使い方: usage
+---
 
-> このリポジトリのアプリを動作させるために行う手順を詳細に書いてください。
+## 2. 画面設計
 
-```bash
-$ python app.py
-# Try accessing "http://localhost:8080" in your browser.
-```
+| 画面 | URL | 内容 |
+|---|---|---|
+| 一覧 | `/records/` | 日付・ユーザー名・機種名・種別・投資額・回収額・収支を表で表示。日付の新しい順。収支はプラスなら緑、マイナスなら赤。表の下に合計収支 |
+| 登録 | `/records/add` | 日付（初期値は今日）、ユーザー・機種はセレクトボックス、投資額・回収額は数値入力 |
+| 編集 | `/records/edit/<id>` | 登録済みの値が入った状態で、全項目を変更できる |
+
+### 入力チェック
+- ユーザー・機種が選ばれているか
+- 日付が正しい形式で入力されているか（必須）
+- 投資額・回収額が0以上の整数か
+
+エラーがある場合は登録せず、画面上部にエラーメッセージを表示する。
+
+---
+
+## 3. 作成するファイル
+
+| ファイル | 内容 |
+|---|---|
+| `models/record.py` | Recordモデル |
+| `routes/record.py` | 一覧・登録・編集のルーティングと入力チェック |
+| `templates/record_list.html` | 一覧画面 |
+| `templates/record_add.html` | 登録画面 |
+| `templates/record_edit.html` | 編集画面 |
+
+共通ファイル（`models/__init__.py`、`routes/__init__.py`、`templates/index.html`）への追記はリーダーにまとめる。
+
+---
+
+### 他の担当とそろえること
+- 機種モデルのフィールド名：`name`（機種名）、`kind`（種別）
+- ユーザーモデルのフィールド名：`name`（名前）
+
+---
