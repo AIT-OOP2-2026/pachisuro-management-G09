@@ -1,12 +1,14 @@
-# パチンコ収支管理アプリ
+# パチスロ収支管理アプリ
 
 ## 1. アプリの概要
 
-ユーザーごとに、パチンコ・スロットの収支（投資額・回収額）を記録・管理するアプリ。
-サンプルアプリ（注文管理システム）の「ユーザー・製品・注文」の構成をもとに、
-「ユーザー・機種・収支記録」の3つのデータを登録・一覧表示・編集できるようにする。
+ユーザーごとに、パチンコ・スロットの収支（投資額・回収額）を記録・管理するWebアプリです。
+「ユーザー・機種・収支記録」の3つのデータを登録・一覧表示・編集でき、トップページのダッシュボードでは登録した収支データをもとにグラフや統計を視覚的に確認できます。
 
-第11回では、登録した収支データをもとにグラフや統計を表示するダッシュボードを追加する。
+### アピールポイント
+- **ユーザー別・機種別・時系列の多角的な分析**：トップページを見るだけで「誰が勝っているか」「どの機種が強いか」「月ごとの収支がどう推移しているか」が一目でわかります。
+- **収支のリアルタイム集計**：データベースに収支（回収額 − 投資額）を直接保存せず集計時に計算するため、過去の記録を編集しても一覧やグラフに即座に正確な値が反映されます。
+- **見やすい色分けと複数グラフ**：収支記録一覧のプラス/マイナス色分けに加え、ダッシュボードでは棒グラフ・円グラフ・折れ線グラフを使い分けて表示します。
 
 ## 2. データ設計
 
@@ -34,9 +36,9 @@
 | 投資額 | investment | IntegerField | ○ | 0以上の整数（円） |
 | 回収額 | payout | IntegerField | ○ | 0以上の整数（円） |
 
-- **収支（回収額 − 投資額）はデータベースに保存せず、表示するときに計算する。**
+- **収支（回収額 − 投資額）はデータベースに保存せず、表示・集計するときに計算する。**
   保存すると、投資額や回収額を編集したときに値がずれる原因になるため。
-  
+
 ### 2.4 データの関係
 
 ```
@@ -47,25 +49,35 @@ User (1) ────< (多) Record (多) >──── (1) Machine
 - 1つの機種は複数の収支記録に使われる。
 - 収支記録は、ユーザーと機種のIDだけを持つ。
 
-### 2.5 モデル定義（案）
+### 2.5 モデル定義
 
 ```python
 from peewee import *
+from .db import db
 
-class User(BaseModel):
+class User(Model):
     name = CharField()
 
-class Machine(BaseModel):
+    class Meta:
+        database = db
+
+class Machine(Model):
     KIND_CHOICES = [("パチンコ", "パチンコ"), ("スロット", "スロット")]
     name = CharField()
     kind = CharField(choices=KIND_CHOICES)
 
-class Record(BaseModel):
+    class Meta:
+        database = db
+
+class Record(Model):
     user = ForeignKeyField(User, backref="records")
     machine = ForeignKeyField(Machine, backref="records")
     date = DateField()
     investment = IntegerField()  # 投資額
     payout = IntegerField()      # 回収額
+
+    class Meta:
+        database = db
 
     @property
     def balance(self):
@@ -77,7 +89,7 @@ class Record(BaseModel):
 
 | 画面 | 内容 |
 |---|---|
-| トップページ | 各データの画面へのリンク（第11回でダッシュボード化） |
+| トップページ（ダッシュボード） | 各一覧画面へのリンク、および Chart.js を用いた集計グラフ（ユーザー別・機種別・月別）を表示 |
 | ユーザー一覧 / 登録 / 編集 | 名前の表示・入力 |
 | 機種一覧 / 登録 / 編集 | 機種名と種別の表示・入力（種別はセレクトボックス） |
 | 収支記録一覧 / 登録 / 編集 | ユーザー・機種をセレクトボックスで選択、日付・投資額・回収額を入力。一覧では収支も表示 |
@@ -89,13 +101,13 @@ class Record(BaseModel):
 
 エラーがある場合は登録せず、画面上部にエラーメッセージを表示する。
 
-## 4. ディレクトリ構造（第10回時点）
+## 4. ディレクトリ構造
 
 ```text
 pachinko-balance/
-├── app.py                  # Flaskアプリ起動・DB初期化・Blueprint登録
+├── app.py                  # Flaskアプリ起動・DB初期化・Blueprint登録・ダッシュボード表示
 ├── seed.py                 # 機種初期データの一括登録スクリプト
-├── README.md               # 設計計画・役割分担・ディレクトリ構成
+├── README.md               # 設計・構成・使い方・役割分担
 ├── models/                 # Peeweeモデル定義
 │   ├── __init__.py         # MODELS定義・initialize_database()
 │   ├── db.py               # SqliteDatabase接続定義
@@ -107,8 +119,13 @@ pachinko-balance/
 │   ├── user.py             # /users（一覧・追加・編集）
 │   ├── machine.py          # /machines（一覧・追加・編集）
 │   └── record.py           # /records（一覧・追加・編集）
+├── stats/                  # ダッシュボード用の集計処理（担当ごとに分割）
+│   ├── __init__.py         # 空ファイル
+│   ├── user_stats.py       # ユーザー別集計（ランキング・勝率）
+│   ├── machine_stats.py    # 機種別集計（トータル収支・種別比較）
+│   └── record_stats.py     # 月別収支集計（過去12か月）
 ├── templates/              # HTMLテンプレート
-│   ├── index.html          # トップページ（各一覧画面へのリンク）
+│   ├── index.html          # トップページ（ダッシュボード・各一覧へのリンク）
 │   ├── user_list.html      # ユーザー一覧
 │   ├── user_add.html       # ユーザー登録
 │   ├── user_edit.html      # ユーザー編集
@@ -117,48 +134,73 @@ pachinko-balance/
 │   ├── machine_edit.html   # 機種編集
 │   ├── record_list.html    # 収支記録一覧
 │   ├── record_add.html     # 収支記録登録
-│   └── record_edit.html    # 収支記録編集
+│   ├── record_edit.html    # 収支記録編集
+│   └── partials/           # ダッシュボード用グラフ描画部品
+│       ├── user_chart.html     # ユーザー別グラフ
+│       ├── machine_chart.html  # 機種別グラフ
+│       └── record_chart.html   # 月別収支グラフ
 └── static/
-    └── base-style.css      # 共通スタイルシート（収支の色分け等を追加）
+    └── base-style.css      # 共通スタイルシート（収支の色分け等）
 ```
 
-## 5. 役割分担と編集予定ファイル（第10回）
+## 5. 役割分担と開発ルール
 
 コードは3人で分担し、リーダーはリポジトリ管理・レビュー・進捗サポートに専念する。
 
-| 担当 | 内容 | 参考サンプル | 編集・追加予定ファイル |
+| 担当 | 内容（CRUD・初期データ） | ダッシュボード集計（Chart.js） | 主な担当ファイル |
 |---|---|---|---|
-| 担当A | ユーザー（User）の登録・一覧・編集 | User | `models/user.py`<br>`routes/user.py`<br>`templates/user_list.html`<br>`templates/user_add.html`<br>`templates/user_edit.html` |
-| 担当B | 機種（Machine）の登録・一覧・編集、初期データ `seed.py` | Product | `models/machine.py`<br>`routes/machine.py`<br>`templates/machine_list.html`<br>`templates/machine_add.html`<br>`templates/machine_edit.html`<br>`seed.py` |
-| 担当C | 収支記録（Record）の登録・一覧・編集 | Order | `models/record.py`<br>`routes/record.py`<br>`templates/record_list.html`<br>`templates/record_add.html`<br>`templates/record_edit.html` |
-| リーダー | PRレビューとマージ、リポジトリ管理、ドキュメント整備、進捗サポート | ― | `README.md`（リポジトリ設定・PR確認） |
+| 担当A | ユーザー（User）の登録・一覧・編集 | ユーザー別の収支ランキング・勝率（棒グラフ＋表）<br>関数：`user_ranking()` / 変数：`user_chart` | `models/user.py`, `routes/user.py`<br>`templates/user_*.html`<br>`stats/user_stats.py`<br>`templates/partials/user_chart.html` |
+| 担当B | 機種（Machine）の登録・一覧・編集、初期データ `seed.py` | 機種別のトータル収支・種別比較（棒グラフ・円グラフ）<br>関数：`machine_balance()` / 変数：`machine_chart` | `models/machine.py`, `routes/machine.py`<br>`templates/machine_*.html`, `seed.py`<br>`stats/machine_stats.py`<br>`templates/partials/machine_chart.html` |
+| 担当C | 収支記録（Record）の登録・一覧・編集 | ユーザー別の月別収支（過去12か月・折れ線グラフ）<br>関数：`monthly_balance_by_user()` / 変数：`record_chart` | `models/record.py`, `routes/record.py`<br>`templates/record_*.html`<br>`stats/record_stats.py`<br>`templates/partials/record_chart.html` |
+| リーダー | PRレビュー・マージ、リポジトリ管理、ドキュメント整備、進捗サポート | ― | `README.md` |
 
-※ 共通ファイル（`app.py`、`models/__init__.py`、`models/db.py`、`routes/__init__.py`、`templates/index.html`、`static/base-style.css`）は、最初にモデル・DB設定を確定して `main` に揃えたあと、コンフリクトを避けるため調整しながら反映する。
+### 担当別の詳細
 
-### 担当A：ユーザー
-- 一覧画面：登録済みユーザーの名前を表で表示
-- 登録画面：名前の入力フォーム（空欄は登録不可）
-- 編集画面：名前の変更
-- 余裕があれば：同名の重複登録の防止、ユーザーごとの記録件数の表示
+- **担当A（ユーザー）**
+  - 一覧・登録（空欄不可）・編集画面の実装
+  - 余裕があれば：同名の重複登録防止、ユーザーごとの記録件数表示
+- **担当B（機種）**
+  - 一覧・登録（種別はセレクトボックス）・編集画面、`seed.py`（`get_or_create`で重複防止）の実装
+  - 余裕があれば：種別ごとの並び替え・絞り込み
+- **担当C（収支記録）**
+  - 一覧（日付・ユーザー名・機種名・投資額・回収額・収支、プラス/マイナス色分け）・登録・編集画面と入力チェックの実装
+  - 余裕があれば：一覧下部に合計収支を表示
 
-### 担当B：機種
-- 一覧画面：機種名と種別を表で表示
-- 登録画面：機種名の入力、種別のセレクトボックス
-- 編集画面：機種名・種別の変更
-- 初期データ：`seed.py` で決めた機種を一括登録（`get_or_create` で重複を防ぐ）
-- 余裕があれば：種別ごとの並び替え・絞り込み
+### 共通ファイルの編集ルール（コンフリクト対策）
 
-### 担当C：収支記録
-- 一覧画面：日付・ユーザー名・機種名・投資額・回収額・収支を表示（プラス/マイナスで色分け）
-- 登録画面：ユーザー・機種はセレクトボックス、日付・投資額・回収額は入力欄
-- 編集画面：全項目の変更
-- 入力チェック：金額は0以上の整数、日付は必須
-- 余裕があれば：一覧の下に合計収支を表示
+以下のファイルは全員が変更する可能性があるため、**自分の担当分の行だけを追加**する。マージ時にコンフリクトが起きた場合は、両方の変更行を残すように修正する。
 
-### リーダー
-- PullRequestのレビューとマージ（宛先がfork元になっていないか確認）
-- リポジトリ名の変更・管理
-- 進捗の確認と、遅れているメンバーのサポート
+#### `app.py`
+```python
+from stats.user_stats import user_ranking
+from stats.machine_stats import machine_balance
+from stats.record_stats import monthly_balance_by_user
+
+@app.route('/')
+def index():
+    return render_template(
+        'index.html',
+        user_chart=user_ranking(),
+        machine_chart=machine_balance(),
+        record_chart=monthly_balance_by_user(),
+    )
+```
+
+#### `templates/index.html`
+```html
+<!-- <head> の中に1回だけ追加（最初にマージする人が入れる） -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- </body> のすぐ上に各自のグラフ部品を読み込む -->
+{% include 'partials/user_chart.html' %}
+{% include 'partials/machine_chart.html' %}
+{% include 'partials/record_chart.html' %}
+```
+
+### ブランチ運用・PRルール
+- 必ず最新の `main` から機能ごとのブランチ（例：`feature/record-chart`）を作成して作業する。
+- PullRequestの宛先は必ず**グループのリポジトリの `main`** に向けて作成する（fork元に出さないよう注意）。
+- メンバー同士でPRの内容を確認・レビューしてからマージする。
 
 ## 6. 動作条件（require）
 
@@ -170,6 +212,9 @@ pachinko-balance/
 Flask==3.1.3
 peewee==4.5.3
 ```
+
+### フロントエンドライブラリ
+- Chart.js（CDN経由で読み込み）
 
 ## 7. 使い方（usage）
 
@@ -186,7 +231,7 @@ $ python app.py
 # 起動ログが表示されたら Ctrl + C で停止
 ```
 
-※ `seed.py` 内に `initialize_database()` を実行している場合は、この手順をスキップできます。
+※ `seed.py` 内で `initialize_database()` を実行している場合は、この手順をスキップできます。
 
 3. 機種の初期データをデータベースに登録します。
 
@@ -203,6 +248,7 @@ $ python app.py
 ```
 
 5. ブラウザで `http://localhost:8080` にアクセスし、以下の順で操作を行います。
-   - **ユーザー一覧**：ユーザー名を新規登録する
-   - **機種一覧**：初期登録された機種（パチンコ・スロット）を確認・追加する
-   - **収支記録一覧**：ユーザーと機種を選択し、日付・投資額・回収額を登録して収支（回収額 − 投資額）の表示を確認する
+- **ユーザー一覧**：ユーザー名を新規登録する
+- **機種一覧**：初期登録された機種（パチンコ・スロット）を確認・追加する
+- **収支記録一覧**：ユーザーと機種を選択し、日付・投資額・回収額を登録して収支（回収額 − 投資額）の表示を確認する
+- **トップページ（ダッシュボード）**：登録したデータをもとに自動集計されたグラフ・統計を確認する
