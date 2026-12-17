@@ -13,6 +13,7 @@
         <li><a href="{{ url_for('machine.list') }}">機種一覧</a></li>
         <li><a href="{{ url_for('record.list') }}">収支記録一覧</a></li>
     </ul>
+    {% include 'partials/user_chart.html' %}
     {% include 'partials/record_chart.html' %}
 </body>
 </html>

@@ -1,0 +1,65 @@
+<section aria-labelledby="user-stats-heading">
+    <h2 id="user-stats-heading">ユーザー別収支ランキング</h2>
+
+    {% if user_chart.users %}
+    <div style="max-width: 900px;">
+        <canvas id="userBalanceChart" aria-label="ユーザー別の総収支グラフ"></canvas>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">順位</th>
+                <th scope="col">ユーザー</th>
+                <th scope="col">総収支（円）</th>
+                <th scope="col">勝率</th>
+                <th scope="col">記録数</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for user in user_chart.users %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ user.name }}</td>
+                <td class="{{ 'plus' if user.total_balance > 0 else 'minus' if user.total_balance < 0 else '' }}">
+                    {{ '{:,}'.format(user.total_balance) }}
+                </td>
+                <td>{{ '{:.1f}'.format(user.win_rate) }}%</td>
+                <td>{{ user.record_count }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <script>
+        new Chart(document.getElementById('userBalanceChart'), {
+            type: 'bar',
+            data: {
+                labels: {{ user_chart.labels | tojson }},
+                datasets: [{
+                    label: '総収支（円）',
+                    data: {{ user_chart.balances | tojson }},
+                    backgroundColor: (context) =>
+                        context.raw >= 0 ? '#60a5fa' : '#f87171',
+                    borderColor: '#2563eb',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: '収支（円）'
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+    {% else %}
+    <p>ユーザー別の集計を表示するには、ユーザーと収支記録を登録してください。</p>
+    {% endif %}
+</section>

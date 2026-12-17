@@ -1,6 +1,7 @@
 from flask import Flask, render_template
 from models import initialize_database
 from routes import blueprints
+from stats.user_stats import user_ranking
 from stats.record_stats import monthly_balance_by_user
 
 app = Flask(__name__)
@@ -14,6 +15,7 @@ for bp in blueprints:
 
 @app.route('/')
 def index():
+    return render_template('index.html', user_chart=user_ranking())
     record_chart = monthly_balance_by_user()                          
     return render_template('index.html', record_chart=record_chart) 
 
