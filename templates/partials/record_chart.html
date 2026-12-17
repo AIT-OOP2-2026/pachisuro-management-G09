@@ -5,7 +5,10 @@
     <script>
         new Chart(document.getElementById('recordChart'), {
             type: 'line',
-            data: {{ record_chart | tojson }},
+            data: {
+                labels: {{ record_chart.labels | tojson }},
+                datasets: {{ record_chart.datasets | tojson }}
+            },
             options: {
                 scales: {
                     y: {
@@ -25,5 +28,44 @@
     </script>
     {% else %}
     <p>過去12か月の収支記録がありません。</p>
+    {% endif %}
+</section>
+
+<section>
+    <h2>ユーザー別 累計収支の推移（過去12か月）</h2>
+    {% if record_chart.cumulative_datasets %}
+    <p>月にカーソルを合わせると、その月までの全ユーザーの累計収支が表示されます。</p>
+    <canvas id="recordCumulativeChart"></canvas>
+    <script>
+        new Chart(document.getElementById('recordCumulativeChart'), {
+            type: 'line',
+            data: {
+                labels: {{ record_chart.labels | tojson }},
+                datasets: {{ record_chart.cumulative_datasets | tojson }}
+            },
+            options: {
+                // 点の上でなくても、同じ月の位置にカーソルがあれば全ユーザー分を表示する
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    y: {
+                        title: { display: true, text: '累計収支（円）' },
+                        ticks: { callback: (v) => v.toLocaleString() + '円' }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        // 累計の多い順に並べる
+                        itemSort: (a, b) => b.parsed.y - a.parsed.y,
+                        callbacks: {
+                            title: (items) => items[0].label + ' 時点の累計',
+                            label: (c) => c.dataset.label + ': ' + c.parsed.y.toLocaleString() + '円'
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+    {% else %}
+    <p>収支記録がありません。</p>
     {% endif %}
 </section>
