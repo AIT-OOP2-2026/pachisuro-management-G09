@@ -21,7 +21,7 @@
             <tr>
                 <td>{{ loop.index }}</td>
                 <td>{{ user.name }}</td>
-                <td class="{{ 'positive' if user.total_balance > 0 else 'negative' if user.total_balance < 0 else '' }}">
+                <td class="{{ 'plus' if user.total_balance > 0 else 'minus' if user.total_balance < 0 else '' }}">
                     {{ '{:,}'.format(user.total_balance) }}
                 </td>
                 <td>{{ '{:.1f}'.format(user.win_rate) }}%</td>
