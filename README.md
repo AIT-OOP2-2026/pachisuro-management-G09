@@ -1,4 +1,4 @@
-# パチンコ収支管理アプリ
+# パチスロ収支管理アプリ
 
 ## 1. アプリの概要
 
@@ -53,21 +53,31 @@ User (1) ────< (多) Record (多) >──── (1) Machine
 
 ```python
 from peewee import *
+from .db import db
 
-class User(BaseModel):
+class User(Model):
     name = CharField()
 
-class Machine(BaseModel):
+    class Meta:
+        database = db
+
+class Machine(Model):
     KIND_CHOICES = [("パチンコ", "パチンコ"), ("スロット", "スロット")]
     name = CharField()
     kind = CharField(choices=KIND_CHOICES)
 
-class Record(BaseModel):
+    class Meta:
+        database = db
+
+class Record(Model):
     user = ForeignKeyField(User, backref="records")
     machine = ForeignKeyField(Machine, backref="records")
     date = DateField()
     investment = IntegerField()  # 投資額
     payout = IntegerField()      # 回収額
+
+    class Meta:
+        database = db
 
     @property
     def balance(self):
