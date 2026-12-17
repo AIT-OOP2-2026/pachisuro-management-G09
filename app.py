@@ -15,9 +15,11 @@ for bp in blueprints:
 
 @app.route('/')
 def index():
-    return render_template('index.html', user_chart=user_ranking())
-    record_chart = monthly_balance_by_user()                          
-    return render_template('index.html', record_chart=record_chart) 
+    return render_template(
+        'index.html',
+        user_chart=user_ranking(),
+        record_chart=monthly_balance_by_user(),
+    )
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=8080, debug=True)
