@@ -15,10 +15,15 @@ def validate(form):
         'date': form.get('date'),
     }
 
-    if not data['user']:
+    if not data['user'] or not data['user'].isdigit() or not User.get_or_none(User.id == int(data['user'])):
         errors.append('ユーザーを選択してください。')
-    if not data['machine']:
+    if not data['machine'] or not data['machine'].isdigit() or not Machine.get_or_none(Machine.id == int(data['machine'])):
         errors.append('機種を選択してください。')
+
+    if not errors or data['user'] and data['user'].isdigit():
+        data['user'] = User.get_or_none(User.id == int(data['user'])) if data['user'] and data['user'].isdigit() else None
+    if not errors or data['machine'] and data['machine'].isdigit():
+        data['machine'] = Machine.get_or_none(Machine.id == int(data['machine'])) if data['machine'] and data['machine'].isdigit() else None
 
     # 日付は必須、正しい形式（YYYY-MM-DD）か
     try:
@@ -41,10 +46,17 @@ def validate(form):
 
 @record_bp.route('/')
 def list():
-    # 日付の新しい順に表示
-    records = Record.select().order_by(Record.date.desc(), Record.id.desc())
-    total = sum(r.balance for r in records)
-    return render_template('record_list.html', title='収支記録一覧', items=records, total=total)
+    user_id = request.args.get('user_id', '')
+    query = Record.select().order_by(Record.date.desc(), Record.id.desc())
+    selected_user = None
+    if user_id.isdigit() and (selected_user := User.get_or_none(User.id == int(user_id))):
+        query = query.where(Record.user == selected_user)
+    records = query
+    return render_template('record_list.html', title='収支記録一覧', items=records,
+                           total_investment=sum(r.investment for r in records),
+                           total_payout=sum(r.payout for r in records),
+                           total=sum(r.balance for r in records), users=User.select(),
+                           selected_user=selected_user)
 
 
 @record_bp.route('/add', methods=['GET', 'POST'])

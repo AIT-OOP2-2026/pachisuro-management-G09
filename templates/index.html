@@ -8,7 +8,8 @@
 </head>
 <body>
     <h1>パチンコ収支管理アプリ</h1>
-    <ul>
+    <p class="stats">ユーザー数：<strong>{{ user_count }}</strong>　収支記録数：<strong>{{ record_count }}</strong></p>
+    <ul class="nav-links">
         <li><a href="{{ url_for('user.list') }}">ユーザー一覧</a></li>
         <li><a href="{{ url_for('machine.list') }}">機種一覧</a></li>
         <li><a href="{{ url_for('record.list') }}">収支記録一覧</a></li>
