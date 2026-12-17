@@ -1,5 +1,5 @@
 
-from models import Machine
+from models import Machine, initialize_database
 
 
 # 初期データ
@@ -19,5 +19,6 @@ def seed_machines():
 
 
 if __name__ == "__main__":
+    initialize_database()
     seed_machines()
     print("機種の初期データを登録しました。")

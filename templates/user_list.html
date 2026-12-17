@@ -18,6 +18,7 @@
             <tr>
                 <th>&nbsp;</th>
                 <th>名前</th>
+                <th class="num">総投資額</th><th class="num">総回収額</th><th class="num">合計収支</th>
             </tr>
         </thead>
         <tbody>
@@ -25,6 +26,9 @@
             <tr>
                 <td><a href="{{ url_for('user.edit', user_id=user.id) }}">編集</a></td>
                 <td>{{ user.name }}</td>
+                <td class="num">{{ "{:,}".format(user.total_investment) }}円</td>
+                <td class="num">{{ "{:,}".format(user.total_payout) }}円</td>
+                <td class="num {{ 'plus' if user.total_balance >= 0 else 'minus' }}">{{ "{:+,}".format(user.total_balance) }}円</td>
             </tr>
             {% endfor %}
         </tbody>

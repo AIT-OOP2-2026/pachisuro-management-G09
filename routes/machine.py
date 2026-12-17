@@ -14,15 +14,21 @@ def list():
 
 @machine_bp.route('/add', methods=['GET', 'POST'])
 def add():
-
-    # POSTで送られてきたデータは登録
+    error = None
     if request.method == 'POST':
-        name = request.form['name']
-        kind = request.form['kind']
-        Machine.create(name=name, kind=kind)
-        return redirect(url_for('machine.list'))
+        name = request.form.get('name', '').strip()
+        kind = request.form.get('kind', '')
+        if not name:
+            error = '機種名を入力してください。'
+        elif kind not in dict(Machine.KIND_CHOICES):
+            error = '種別を正しく選択してください。'
+        elif Machine.get_or_none(Machine.name == name):
+            error = '同じ機種名がすでに登録されています。'
+        else:
+            Machine.create(name=name, kind=kind)
+            return redirect(url_for('machine.list'))
 
-    return render_template('machine_add.html')
+    return render_template('machine_add.html', error=error)
 
 
 @machine_bp.route('/edit/<int:machine_id>', methods=['GET', 'POST'])
@@ -31,10 +37,19 @@ def edit(machine_id):
     if not machine:
         return redirect(url_for('machine.list'))
 
+    error = None
     if request.method == 'POST':
-        machine.name = request.form['name']
-        machine.kind = request.form['kind']
-        machine.save()
-        return redirect(url_for('machine.list'))
+        name = request.form.get('name', '').strip()
+        kind = request.form.get('kind', '')
+        if not name:
+            error = '機種名を入力してください。'
+        elif kind not in dict(Machine.KIND_CHOICES):
+            error = '種別を正しく選択してください。'
+        elif Machine.get_or_none((Machine.name == name) & (Machine.id != machine.id)):
+            error = '同じ機種名がすでに登録されています。'
+        else:
+            machine.name, machine.kind = name, kind
+            machine.save()
+            return redirect(url_for('machine.list'))
 
-    return render_template('machine_edit.html', machine=machine)
+    return render_template('machine_edit.html', machine=machine, error=error)

@@ -13,6 +13,11 @@
     </ul>
 
     <a href="{{ url_for('record.add') }}">新規記録追加</a>
+    <form class="filter" method="get">
+        <label for="user_id">ユーザーで絞り込み：</label>
+        <select id="user_id" name="user_id"><option value="">全ユーザー</option>{% for user in users %}<option value="{{ user.id }}" {% if selected_user and selected_user.id == user.id %}selected{% endif %}>{{ user.name }}</option>{% endfor %}</select>
+        <button type="submit">表示</button>
+    </form>
     <table>
         <thead>
             <tr>
@@ -46,7 +51,7 @@
         </tbody>
     </table>
 
-    <p>合計収支：
+    <p>総投資額：{{ "{:,}".format(total_investment) }}円　総回収額：{{ "{:,}".format(total_payout) }}円　合計収支：
         <span class="{{ 'plus' if total >= 0 else 'minus' }}">{{ "{:+,}".format(total) }}円</span>
     </p>
 </body>

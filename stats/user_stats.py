@@ -32,7 +32,8 @@ def user_ranking():
 
     query = (
         User.select(
-            User,
+            User.id.alias("user_id"),
+            User.name,
             total_balance.alias("total_balance"),
             record_count.alias("record_count"),
             winning_record_count.alias("winning_record_count"),
@@ -40,18 +41,19 @@ def user_ranking():
         .join(Record, JOIN.LEFT_OUTER)
         .group_by(User.id, User.name)
         .order_by(total_balance.desc(), User.id)
+        .dicts()
     )
 
     users = []
-    for user in query:
-        count = int(user.record_count or 0)
-        winning_count = int(user.winning_record_count or 0)
+    for row in query:
+        count = int(row["record_count"] or 0)
+        winning_count = int(row["winning_record_count"] or 0)
         win_rate = round(winning_count / count * 100, 1) if count else 0.0
 
         users.append(
             {
-                "name": user.name,
-                "total_balance": int(user.total_balance or 0),
+                "name": row["name"],
+                "total_balance": int(row["total_balance"] or 0),
                 "record_count": count,
                 "winning_record_count": winning_count,
                 "win_rate": win_rate,

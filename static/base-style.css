@@ -2,6 +2,10 @@ body {
     font-family: sans-serif;
     margin: 24px;
     line-height: 1.6;
+    color: #222;
+    max-width: 1100px;
+    margin: 24px auto;
+    padding: 0 20px;
 }
 
 h1 {
@@ -24,6 +28,11 @@ th, td {
 th {
     background-color: #f4f4f4;
 }
+
+.num { text-align: right; white-space: nowrap; }
+.error { color: #b00020; background: #fff0f1; padding: 10px 14px; border-left: 4px solid #b00020; }
+.filter { margin: 18px 0; display: inline-flex; gap: 8px; align-items: center; }
+.stats { background: #f4f7fb; padding: 14px; }
 
 form div {
     margin-bottom: 12px;
