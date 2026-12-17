@@ -1,0 +1,29 @@
+<section>
+    <h2>ユーザー別 月別収支（過去12か月）</h2>
+    {% if record_chart.datasets %}
+    <canvas id="recordChart"></canvas>
+    <script>
+        new Chart(document.getElementById('recordChart'), {
+            type: 'line',
+            data: {{ record_chart | tojson }},
+            options: {
+                scales: {
+                    y: {
+                        title: { display: true, text: '収支（円）' },
+                        ticks: { callback: (v) => v.toLocaleString() + '円' }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: (c) => c.dataset.label + ': ' + c.parsed.y.toLocaleString() + '円'
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+    {% else %}
+    <p>過去12か月の収支記録がありません。</p>
+    {% endif %}
+</section>
