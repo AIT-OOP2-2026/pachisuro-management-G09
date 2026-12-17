@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <title>パチンコ収支管理アプリ</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='base-style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
     <h1>パチンコ収支管理アプリ</h1>
@@ -12,5 +13,7 @@
         <li><a href="{{ url_for('machine.list') }}">機種一覧</a></li>
         <li><a href="{{ url_for('record.list') }}">収支記録一覧</a></li>
     </ul>
+
+    {% include 'partials/user_chart.html' %}
 </body>
 </html>
