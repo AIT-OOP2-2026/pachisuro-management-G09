@@ -61,3 +61,67 @@ a {
     color: #cc0000;
     font-weight: bold;
 }
+
+/* ===== トップページの見た目 ===== */
+body {
+    background-color: #f5f6f8;
+}
+
+/* 集計の数字（ユーザー数・収支記録数） */
+.stats {
+    background: #fff;
+    border: 1px solid #e2e5ea;
+    border-radius: 8px;
+    padding: 12px 18px;
+}
+.stats strong {
+    font-size: 1.4em;
+    color: #1f4e8c;
+    margin-right: 4px;
+}
+
+/* 一覧へのリンクをボタン風に */
+.nav-links {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 16px 0 8px;
+}
+.nav-links a {
+    display: inline-block;
+    margin: 0;
+    padding: 8px 18px;
+    background: #1f4e8c;
+    color: #fff;
+    border-radius: 6px;
+    text-decoration: none;
+}
+.nav-links a:hover {
+    background: #163a6a;
+}
+
+/* グラフごとの区切りをカード風に */
+section {
+    background: #fff;
+    border: 1px solid #e2e5ea;
+    border-radius: 8px;
+    padding: 8px 20px 20px;
+    margin: 24px 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+section h2 {
+    border-left: 5px solid #1f4e8c;
+    padding-left: 10px;
+    font-size: 1.25em;
+}
+section table {
+    background: #fff;
+}
+
+/* グラフの説明文 */
+section > p {
+    color: #555;
+    font-size: 0.9em;
+}
