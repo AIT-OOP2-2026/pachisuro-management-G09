@@ -3,6 +3,7 @@ from models import initialize_database, User, Record
 from routes import blueprints
 from stats.user_stats import user_ranking
 from stats.record_stats import monthly_balance_by_user
+from stats.machine_stats import machine_balance
 
 app = Flask(__name__)
 
@@ -21,6 +22,7 @@ def index():
         record_chart=monthly_balance_by_user(),
         user_count=User.select().count(),
         record_count=Record.select().count(),
+        machine_chart=machine_balance(),
     )
 
 if __name__ == '__main__':
