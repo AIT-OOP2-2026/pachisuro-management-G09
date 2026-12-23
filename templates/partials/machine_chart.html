@@ -1,0 +1,90 @@
+
+<script>
+(function () {
+    // 機種別トータル収支の棒グラフ
+    const machineLabels = {{ machine_chart.labels | tojson }};
+    const machineBalances = {{ machine_chart.balances | tojson }};
+
+    new Chart(
+        document.getElementById('machineBalanceChart'),
+        {
+            type: 'bar',
+            data: {
+                labels: machineLabels,
+                datasets: [{
+                    label: 'トータル収支（円）',
+                    data: machineBalances,
+                    backgroundColor: machineBalances.map(
+                        value => value >= 0
+                            ? 'rgba(54, 162, 100, 0.7)'
+                            : 'rgba(255, 99, 132, 0.7)'
+                    )
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        title: {
+                            display: true,
+                            text: '収支（円）'
+                        }
+                    }
+                }
+            }
+        }
+    );
+
+    // 種別ごとの収支の棒グラフ
+    new Chart(
+        document.getElementById('machineKindBalanceChart'),
+        {
+            type: 'bar',
+            data: {
+                labels: {{ machine_chart.kind_labels | tojson }},
+                datasets: [{
+                    label: '種別ごとの収支（円）',
+                    data: {{ machine_chart.kind_balances | tojson }},
+                    backgroundColor: [
+                        'rgba(54, 162, 235, 0.7)',
+                        'rgba(255, 159, 64, 0.7)'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        title: {
+                            display: true,
+                            text: '収支（円）'
+                        }
+                    }
+                }
+            }
+        }
+    );
+
+    // 種別ごとの記録件数の円グラフ
+    new Chart(
+        document.getElementById('machineKindCountChart'),
+        {
+            type: 'pie',
+            data: {
+                labels: {{ machine_chart.kind_labels | tojson }},
+                datasets: [{
+                    label: '記録件数',
+                    data: {{ machine_chart.kind_counts | tojson }},
+                    backgroundColor: [
+                        'rgba(54, 162, 235, 0.7)',
+                        'rgba(255, 159, 64, 0.7)'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true
+            }
+        }
+    );
+})();
+</script>
